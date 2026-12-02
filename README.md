@@ -1,8 +1,8 @@
 # Dockman
 
-菜单栏里的网络心跳。后台每秒 ping 你填的地址，只显示当前延迟或丢包，不保存历史。
+菜单栏里的一小块状态。后台每秒 ping 你填的地址，面板里同时显示当前 Wi-Fi、公网地址，以及 CPU、内存和磁盘剩余。只显示当前情况，不保存历史。
 
-A menu-bar network heartbeat. It pings your addresses once a second and shows the current latency or packet loss. It does not keep history.
+A small status panel in the menu bar. It pings your addresses once a second, and also shows the current Wi-Fi, public address, CPU, memory, and free disk space. It shows the current moment only and does not keep history.
 
 ## 安装
 
@@ -18,7 +18,7 @@ A menu-bar network heartbeat. It pings your addresses once a second and shows th
 
 ## 怎么看
 
-左边是地址和当前这一条 ping 结果，右边是往左滚动的心跳线。
+地址列表在下方。每一行左边是地址和当前这一条 ping 结果，右边是往左滚动的心跳线。延迟越高，尖峰越高。大约 14 秒才滚过一整屏。
 
 | 颜色 | 含义 |
 | --- | --- |
@@ -30,7 +30,21 @@ A menu-bar network heartbeat. It pings your addresses once a second and shows th
 
 填 IP 或域名即可，例如 `183.2.172.177`。一行右侧的叉用来删除。
 
-菜单栏图标：全部正常是绿色，有异常是红色，还在探测或没有地址时是单色。
+菜单栏图标只反映探测结果：全部正常是绿色，有异常是红色，还在探测或没有地址时是单色。
+
+### Wi-Fi
+
+标题下面第一行是当前连接：名称、信道和频段、信号 dBm，以及强、中、弱。大约 −55 dBm 及以上是强，−70 dBm 及以上是中，再低是弱。每 2 秒刷新。Wi-Fi 关闭或未连接时会直接写出来。
+
+macOS 有时要允许定位才给出 Wi-Fi 名称。信道和信号强度不需要这步。
+
+### 公网地址
+
+下一行是当前出口的公网 IP 和属地。地址来自 [ipinfo.io](https://ipinfo.io)，国家、地区和城市会尽量显示成中文。地址旁边的图标可以把 IP 复制到剪贴板。大约每分钟更新一次，切换网络时也会再查。
+
+### 本机
+
+再下一行是 CPU 占用、内存已用 / 总量，以及启动磁盘剩余空间。每 2 秒更新。CPU 达到 85%、内存用到 90%，或者磁盘剩余不足 20 GB（或不到总容量的 10%）时，对应数字变红。
 
 ## 从源码构建
 
@@ -69,7 +83,7 @@ To start at login, turn on **开机启动** at the bottom of the panel. The app 
 
 ## Reading the panel
 
-The address and the latest ping line are on the left. A trace scrolls left on the right.
+The address list sits below the status rows. Each row shows the host and the latest ping line on the left, and a trace scrolling left on the right. Higher latency draws a taller spike. One screen of trace takes about 14 seconds.
 
 | Color | Meaning |
 | --- | --- |
@@ -81,7 +95,21 @@ The default threshold is **200 ms**. Use the stepper at the top right to change 
 
 Enter an IP or hostname, such as `183.2.172.177`. The mark on the right removes that row.
 
-The menu-bar icon is green when every target is healthy, red when any target is slow or down, and monochrome while it is still probing or the list is empty.
+The menu-bar icon follows the probes only. It is green when every target is healthy, red when any target is slow or down, and monochrome while it is still probing or the list is empty.
+
+### Wi-Fi
+
+The first row under the title is the current association: name, channel and band, RSSI, and a short grade. About −55 dBm or better is strong, −70 dBm or better is fair, and anything lower is weak. It refreshes about every 2 seconds. A powered-off or disconnected radio is labeled as such.
+
+macOS sometimes needs Location permission before it will reveal the network name. Channel and signal strength do not.
+
+### Public address
+
+The next row is the current public IP and where that address is located. The lookup uses [ipinfo.io](https://ipinfo.io), and the place name is shown in Chinese when the system can resolve it. The icon beside the address copies the IP. It refreshes about once a minute, and again when the network changes.
+
+### This Mac
+
+The row under that is CPU use, memory used out of total, and free space on the startup disk. It refreshes every 2 seconds. The number turns red when CPU reaches 85%, memory reaches 90%, or free disk space drops below 20 GB or below 10% of the disk.
 
 ## Build from source
 

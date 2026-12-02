@@ -26,6 +26,10 @@
 	<string>public.app-category.utilities</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
+	<key>NSLocationUsageDescription</key>
+	<string>用于读取当前 Wi-Fi 名称。信道和信号强度不需要定位。</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>用于读取当前 Wi-Fi 名称。信道和信号强度不需要定位。</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSPrincipalClass</key>

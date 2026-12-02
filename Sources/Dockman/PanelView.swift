@@ -1,16 +1,24 @@
+import AppKit
 import SwiftUI
 
 struct PanelView: View {
     @ObservedObject var model: PingMonitor
     @ObservedObject var loginItems: LoginItemController
+    @ObservedObject var wifi: WiFiMonitor
+    @ObservedObject var publicIP: PublicIPMonitor
+    @ObservedObject var load: SystemLoadMonitor
     var onClose: () -> Void
     @State private var draft = ""
     @State private var formError: String?
+    @State private var copiedPublicIP = false
     @FocusState private var fieldFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
             header
+            wifiRow
+            publicIPRow
+            loadRow
             separator
             if model.targets.isEmpty {
                 emptyState
@@ -62,6 +70,120 @@ struct PanelView: View {
         .padding(.horizontal, 14)
         .padding(.top, 12)
         .padding(.bottom, 10)
+    }
+
+    private var wifiRow: some View {
+        HStack(spacing: 10) {
+            Image(systemName: wifi.reading.quality == .off ? "wifi.slash" : "wifi")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(wifiTint)
+                .frame(width: 16)
+            Text(wifi.reading.ssid)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Palette.text)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: 8)
+            Text(wifi.reading.channel)
+                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                .foregroundStyle(Palette.dim)
+            Text(wifi.reading.strength)
+                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                .foregroundStyle(wifiTint)
+            if !wifi.reading.quality.title.isEmpty {
+                Text(wifi.reading.quality.title)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(wifiTint)
+                    .frame(width: 16, alignment: .trailing)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.bottom, 4)
+        .help("当前 Wi-Fi 的名称、信道和信号强度")
+    }
+
+    private var publicIPRow: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "globe")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Palette.idle)
+                .frame(width: 16)
+            Text("公网 IP")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Palette.text)
+            Text(publicIP.address)
+                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                .foregroundStyle(Palette.text)
+                .lineLimit(1)
+            Button(action: copyPublicIP) {
+                Image(systemName: copiedPublicIP ? "checkmark" : "doc.on.doc")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(copiedPublicIP ? Palette.ok : Palette.dim)
+            }
+            .buttonStyle(.plain)
+            .disabled(!PublicIPMonitor.isIPAddress(publicIP.address))
+            .help(copiedPublicIP ? "已复制" : "把公网地址复制到剪贴板")
+            if !publicIP.place.isEmpty {
+                Text(publicIP.place)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Palette.dim)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .help("公网地址属地")
+            }
+            Spacer(minLength: 8)
+        }
+        .padding(.horizontal, 14)
+        .padding(.bottom, 10)
+        .help("本机当前出口的公网地址和属地")
+    }
+
+    private var loadRow: some View {
+        HStack(spacing: 18) {
+            loadItem(symbol: "cpu", title: "CPU", value: load.reading.cpu, tint: load.reading.cpuHot ? Palette.bad : Palette.text)
+            loadItem(symbol: "memorychip", title: "内存", value: load.reading.memory, tint: load.reading.memoryHot ? Palette.bad : Palette.text)
+            loadItem(symbol: "internaldrive", title: "磁盘剩余", value: load.reading.disk, tint: load.reading.diskLow ? Palette.bad : Palette.text)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14)
+        .padding(.bottom, 12)
+        .help("本机 CPU 占用、内存用量和启动磁盘剩余空间")
+    }
+
+    private func loadItem(symbol: String, title: String, value: String, tint: Color) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Palette.idle)
+                .frame(width: 14)
+            Text(title)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Palette.text)
+            Text(value)
+                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                .foregroundStyle(tint)
+                .lineLimit(1)
+        }
+    }
+
+    private func copyPublicIP() {
+        guard PublicIPMonitor.isIPAddress(publicIP.address) else { return }
+        let board = NSPasteboard.general
+        board.clearContents()
+        board.setString(publicIP.address, forType: .string)
+        copiedPublicIP = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+            copiedPublicIP = false
+        }
+    }
+
+    private var wifiTint: Color {
+        switch wifi.reading.quality {
+        case .strong: return Palette.ok
+        case .fair: return Color(red: 0.96, green: 0.76, blue: 0.32)
+        case .weak: return Palette.bad
+        case .unknown, .off: return Palette.idle
+        }
     }
 
     private var thresholdControl: some View {

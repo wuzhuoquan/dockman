@@ -37,6 +37,9 @@ final class HUDPanel: NSPanel {
 final class StatusController: NSObject {
     let model = PingMonitor()
     let loginItems = LoginItemController()
+    let wifi = WiFiMonitor()
+    let publicIP = PublicIPMonitor()
+    let load = SystemLoadMonitor()
     private var statusItem: NSStatusItem?
     private var panel: HUDPanel?
     private var globalMonitor: Any?
@@ -53,9 +56,14 @@ final class StatusController: NSObject {
     func start(demo: Bool) {
         installMenu()
         let panel = HUDPanel()
-        let hosting = FirstMouseHostingView(rootView: PanelView(model: model, loginItems: loginItems, onClose: { [weak self] in
-            self?.closePanel()
-        }))
+        let hosting = FirstMouseHostingView(rootView: PanelView(
+            model: model,
+            loginItems: loginItems,
+            wifi: wifi,
+            publicIP: publicIP,
+            load: load,
+            onClose: { [weak self] in self?.closePanel() }
+        ))
         hosting.appearance = NSAppearance(named: .darkAqua)
         hosting.sizingOptions = .standardBounds
         hosting.autoresizingMask = [.width, .height]
@@ -78,6 +86,9 @@ final class StatusController: NSObject {
             self?.refreshChrome()
         }
         model.startMaintaining()
+        wifi.start()
+        publicIP.start()
+        load.start()
         if demo {
             model.installDemo()
             DispatchQueue.main.async { [weak self] in
@@ -99,6 +110,9 @@ final class StatusController: NSObject {
 
     func shutdown() {
         closePanel()
+        wifi.stop()
+        publicIP.stop()
+        load.stop()
         model.shutdown()
         if let statusItem {
             NSStatusBar.system.removeStatusItem(statusItem)
@@ -312,7 +326,7 @@ private let appDelegate = AppDelegate()
 struct DockmanMain {
     static func main() {
         if CommandLine.arguments.contains("--self-test") {
-            if let error = PingLineParser.selfTest() ?? PingLineParser.probeLocalhost() {
+            if let error = PingLineParser.selfTest() ?? PublicIPMonitor.selfTest() ?? SystemLoadMonitor.selfTest() ?? PingLineParser.probeLocalhost() {
                 fputs(error + "\n", stderr)
                 exit(1)
             }

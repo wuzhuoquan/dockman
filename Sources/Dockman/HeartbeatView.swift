@@ -4,8 +4,8 @@ enum DockMetrics {
     static let width: CGFloat = 680
 
     static func height(for count: Int) -> CGFloat {
-        if count == 0 { return 328 }
-        return min(580, 186 + CGFloat(count) * 92)
+        if count == 0 { return 424 }
+        return min(676, 282 + CGFloat(count) * 92)
     }
 }
 
@@ -50,17 +50,17 @@ enum TraceShape {
     }
 
     static func qrs(_ dt: Double) -> Double {
-        guard dt > -0.12, dt < 0.56 else { return 0 }
-        let q = bell(dt, center: -0.047, width: 0.028, amp: -0.26)
-        let r = bell(dt, center: 0.0, width: 0.053, amp: 1)
-        let s = bell(dt, center: 0.065, width: 0.031, amp: -0.4)
-        let t = bell(dt, center: 0.26, width: 0.093, amp: 0.24)
+        guard dt > -0.21, dt < 0.98 else { return 0 }
+        let q = bell(dt, center: -0.082, width: 0.049, amp: -0.26)
+        let r = bell(dt, center: 0.0, width: 0.093, amp: 1)
+        let s = bell(dt, center: 0.114, width: 0.054, amp: -0.4)
+        let t = bell(dt, center: 0.455, width: 0.163, amp: 0.24)
         return q + r + s + t
     }
 
     static func notch(_ dt: Double) -> Double {
-        guard dt > -0.11, dt < 0.14 else { return 0 }
-        return bell(dt, center: 0, width: 0.034, amp: -0.72)
+        guard dt > -0.19, dt < 0.25 else { return 0 }
+        return bell(dt, center: 0, width: 0.060, amp: -0.72)
     }
 
     private static func bell(_ x: Double, center: Double, width: Double, amp: Double) -> Double {
@@ -96,7 +96,7 @@ struct HeartbeatView: View {
         beats: [Beat],
         state: LinkState
     ) {
-        let window = 7.2
+        let window = 14.4
         let left = now - window
         let mid = size.height * 0.64
         let gain = size.height * 0.42
@@ -128,7 +128,7 @@ struct HeartbeatView: View {
             style: StrokeStyle(lineWidth: 1, dash: [2, 4])
         )
 
-        let visible = beats.filter { $0.time > left - 0.7 && $0.time < now + 0.05 }
+        let visible = beats.filter { $0.time > left - 1.2 && $0.time < now + 0.05 }
         let samples = max(Int(size.width), 2)
         var plotted: [(CGPoint, TraceTone)] = []
         plotted.reserveCapacity(samples)
@@ -167,7 +167,7 @@ struct HeartbeatView: View {
         case .ok, .slow:
             value = sin(time * 0.6) * 0.02
         }
-        for beat in beats where abs(time - beat.time) < 0.7 {
+        for beat in beats where abs(time - beat.time) < 1.25 {
             if beat.lost {
                 value += TraceShape.notch(time - beat.time)
             } else if let ms = beat.latencyMs {
@@ -187,7 +187,7 @@ struct HeartbeatView: View {
 
     private func tone(at time: TimeInterval, beats: [Beat], threshold: Double, quiet: TraceTone) -> TraceTone {
         guard let beat = beats.min(by: { abs($0.time - time) < abs($1.time - time) }),
-              abs(beat.time - time) < 0.62 else {
+              abs(beat.time - time) < 1.1 else {
             return quiet
         }
         if beat.lost { return .bad }

@@ -30,6 +30,9 @@ swiftc -O -parse-as-library \
   -framework AppKit \
   -framework SwiftUI \
   -framework ServiceManagement \
+  -framework CoreWLAN \
+  -framework CoreLocation \
+  -framework Network \
   -o "$APP/Contents/MacOS/Dockman" \
   Sources/Dockman/*.swift
 

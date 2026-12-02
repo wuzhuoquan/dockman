@@ -355,7 +355,7 @@ final class PingTarget: ObservableObject, Identifiable {
     }
 
     private func pruneBeats() {
-        let cutoff = Date.timeIntervalSinceReferenceDate - 12
+        let cutoff = Date.timeIntervalSinceReferenceDate - 18
         beats.removeAll { $0.time < cutoff }
     }
 
