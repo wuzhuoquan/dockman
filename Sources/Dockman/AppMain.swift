@@ -5,6 +5,56 @@ final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override var mouseDownCanMoveWindow: Bool { false }
     override var isOpaque: Bool { false }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.clear.cgColor
+        layer?.isOpaque = false
+    }
+}
+
+final class GlassPanelView: NSVisualEffectView {
+    static let radius: CGFloat = 18
+
+    override var isOpaque: Bool { false }
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        material = .hudWindow
+        blendingMode = .behindWindow
+        state = .active
+        isEmphasized = true
+        wantsLayer = true
+        layer?.isOpaque = false
+        layer?.backgroundColor = NSColor.clear.cgColor
+        layer?.cornerCurve = .continuous
+        layer?.masksToBounds = true
+        maskImage = Self.roundedMask
+        autoresizingMask = [.width, .height]
+    }
+
+    required init?(coder: NSCoder) {
+        nil
+    }
+
+    override func layout() {
+        super.layout()
+        layer?.cornerRadius = Self.radius
+    }
+
+    private static let roundedMask: NSImage = {
+        let radius = GlassPanelView.radius
+        let side = radius * 2 + 2
+        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
+            return true
+        }
+        image.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius)
+        image.resizingMode = .stretch
+        return image
+    }()
 }
 
 final class HUDPanel: NSPanel {
@@ -26,8 +76,8 @@ final class HUDPanel: NSPanel {
         isMovable = false
         hidesOnDeactivate = false
         becomesKeyOnlyIfNeeded = false
-        isOpaque = true
-        backgroundColor = NSColor(srgbRed: 0.07, green: 0.086, blue: 0.078, alpha: 1)
+        isOpaque = false
+        backgroundColor = .clear
         hasShadow = true
         animationBehavior = .utilityWindow
         appearance = NSAppearance(named: .darkAqua)
@@ -67,8 +117,10 @@ final class StatusController: NSObject {
         hosting.appearance = NSAppearance(named: .darkAqua)
         hosting.sizingOptions = .standardBounds
         hosting.autoresizingMask = [.width, .height]
-        panel.contentView = hosting
-        hosting.frame = panel.contentLayoutRect
+        let glass = GlassPanelView(frame: panel.contentLayoutRect)
+        hosting.frame = glass.bounds
+        glass.addSubview(hosting)
+        panel.contentView = glass
         self.panel = panel
 
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -170,6 +222,7 @@ final class StatusController: NSObject {
         panel?.contentView?.frame = NSRect(origin: .zero, size: frame.size)
         panel?.contentView?.needsLayout = true
         panel?.contentView?.layoutSubtreeIfNeeded()
+        panel?.invalidateShadow()
     }
 
     private func refreshChrome() {

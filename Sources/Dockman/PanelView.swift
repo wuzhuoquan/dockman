@@ -38,7 +38,8 @@ struct PanelView: View {
         }
         .frame(width: DockMetrics.width, alignment: .top)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Palette.bg)
+        .background(Color.clear)
+        .clipShape(RoundedRectangle(cornerRadius: GlassPanelView.radius, style: .continuous))
         .preferredColorScheme(.dark)
         .onExitCommand(perform: onClose)
         .onChange(of: model.panelOpenCount) { _ in

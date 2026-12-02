@@ -11,7 +11,7 @@ enum DockMetrics {
 
 enum Palette {
     static let bg = Color(red: 0.07, green: 0.086, blue: 0.078)
-    static let well = Color(red: 0.035, green: 0.051, blue: 0.043)
+    static let well = Color.black.opacity(0.38)
     static let ok = Color(red: 0.30, green: 0.90, blue: 0.52)
     static let bad = Color(red: 1.0, green: 0.34, blue: 0.31)
     static let idle = Color(red: 0.58, green: 0.64, blue: 0.58)
