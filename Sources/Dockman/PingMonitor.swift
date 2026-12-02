@@ -50,7 +50,7 @@ enum HostInputError: Error, Equatable {
 struct Beat {
     var time: TimeInterval
     var lost: Bool
-    var amplitude: Double
+    var latencyMs: Double?
 }
 
 enum PingLineParser {
@@ -336,8 +336,7 @@ final class PingTarget: ObservableObject, Identifiable {
         lastWasLoss = false
         latencyMs = ms
         lastLine = line
-        let threshold = monitor?.threshold ?? 200
-        beats.append(Beat(time: lastEventAt, lost: false, amplitude: ms >= threshold ? 0.72 : 1))
+        beats.append(Beat(time: lastEventAt, lost: false, latencyMs: ms))
         pruneBeats()
         reclassify()
         monitor?.note()
@@ -349,7 +348,7 @@ final class PingTarget: ObservableObject, Identifiable {
         lastWasLoss = true
         latencyMs = nil
         lastLine = line
-        beats.append(Beat(time: lastEventAt, lost: true, amplitude: 1))
+        beats.append(Beat(time: lastEventAt, lost: true, latencyMs: nil))
         pruneBeats()
         reclassify()
         monitor?.note()
