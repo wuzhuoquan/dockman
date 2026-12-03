@@ -3,9 +3,16 @@ import SwiftUI
 enum DockMetrics {
     static let width: CGFloat = 680
 
-    static func height(for count: Int) -> CGFloat {
-        if count == 0 { return 424 }
-        return min(676, 282 + CGFloat(count) * 92)
+    static let notesHeight: CGFloat = 480
+
+    static func height(for count: Int, page: DockPage) -> CGFloat {
+        switch page {
+        case .notes:
+            return notesHeight
+        case .status:
+            if count == 0 { return 460 }
+            return min(712, 318 + CGFloat(count) * 92)
+        }
     }
 }
 

@@ -7,6 +7,8 @@ struct PanelView: View {
     @ObservedObject var wifi: WiFiMonitor
     @ObservedObject var publicIP: PublicIPMonitor
     @ObservedObject var load: SystemLoadMonitor
+    @ObservedObject var chrome: PanelChrome
+    @ObservedObject var reminders: ReminderCenter
     var onClose: () -> Void
     @State private var draft = ""
     @State private var formError: String?
@@ -16,6 +18,90 @@ struct PanelView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            pageBar
+            switch chrome.page {
+            case .status:
+                statusPage
+            case .notes:
+                NotesPage(reminders: reminders)
+            }
+        }
+        .frame(width: DockMetrics.width, alignment: .top)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Color.clear)
+        .clipShape(RoundedRectangle(cornerRadius: GlassPanelView.radius, style: .continuous))
+        .preferredColorScheme(.dark)
+        .onExitCommand(perform: onClose)
+        .onChange(of: model.panelOpenCount) { _ in
+            if chrome.page == .status {
+                fieldFocused = true
+            }
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "waveform.path.ecg")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(summaryTint)
+            Text("Dockman")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Palette.text)
+            if chrome.page == .status {
+                Text(model.aggregate().title)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(summaryTint)
+                Spacer(minLength: 8)
+                thresholdControl
+            } else {
+                Spacer(minLength: 8)
+            }
+            Button(action: quit) {
+                Text("退出")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Palette.dim)
+            }
+            .buttonStyle(.plain)
+            .help("退出 Dockman")
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 12)
+        .padding(.bottom, 10)
+    }
+
+    private var pageBar: some View {
+        HStack(spacing: 6) {
+            ForEach(DockPage.allCases) { page in
+                Button {
+                    chrome.page = page
+                } label: {
+                    HStack(spacing: 5) {
+                        Text(page.title)
+                        if page == .notes, !reminders.items.isEmpty {
+                            Text("\(reminders.items.count)")
+                                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                                .foregroundStyle(chrome.page == page ? Palette.text : Palette.dim)
+                        }
+                    }
+                    .font(.system(size: 12, weight: chrome.page == page ? .semibold : .medium))
+                    .foregroundStyle(chrome.page == page ? Palette.text : Palette.dim)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(
+                        Capsule().fill(chrome.page == page ? Color.white.opacity(0.12) : Color.clear)
+                    )
+                }
+                .buttonStyle(.plain)
+                .help(page.title)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14)
+        .padding(.bottom, 8)
+    }
+
+    private var statusPage: some View {
+        VStack(spacing: 0) {
             wifiRow
             publicIPRow
             loadRow
@@ -36,41 +122,6 @@ struct PanelView: View {
             separator
             composer
         }
-        .frame(width: DockMetrics.width, alignment: .top)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .background(Color.clear)
-        .clipShape(RoundedRectangle(cornerRadius: GlassPanelView.radius, style: .continuous))
-        .preferredColorScheme(.dark)
-        .onExitCommand(perform: onClose)
-        .onChange(of: model.panelOpenCount) { _ in
-            fieldFocused = true
-        }
-    }
-
-    private var header: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "waveform.path.ecg")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(summaryTint)
-            Text("Dockman")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Palette.text)
-            Text(model.aggregate().title)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(summaryTint)
-            Spacer(minLength: 8)
-            thresholdControl
-            Button(action: quit) {
-                Text("退出")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(Palette.dim)
-            }
-            .buttonStyle(.plain)
-            .help("退出 Dockman")
-        }
-        .padding(.horizontal, 14)
-        .padding(.top, 12)
-        .padding(.bottom, 10)
     }
 
     private var wifiRow: some View {

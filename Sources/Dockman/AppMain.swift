@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
@@ -90,12 +91,16 @@ final class StatusController: NSObject {
     let wifi = WiFiMonitor()
     let publicIP = PublicIPMonitor()
     let load = SystemLoadMonitor()
+    let chrome = PanelChrome()
+    let reminders = ReminderCenter()
     private var statusItem: NSStatusItem?
+    private var pageObserver: AnyCancellable?
     private var panel: HUDPanel?
     private var globalMonitor: Any?
     private var localMonitor: Any?
     private var iconState: IconState?
     private var laidOutCount = -1
+    private var laidOutPage: DockPage?
 
     private enum IconState: Equatable {
         case idle
@@ -112,6 +117,8 @@ final class StatusController: NSObject {
             wifi: wifi,
             publicIP: publicIP,
             load: load,
+            chrome: chrome,
+            reminders: reminders,
             onClose: { [weak self] in self?.closePanel() }
         ))
         hosting.appearance = NSAppearance(named: .darkAqua)
@@ -141,6 +148,10 @@ final class StatusController: NSObject {
         wifi.start()
         publicIP.start()
         load.start()
+        reminders.start()
+        pageObserver = chrome.$page.sink { [weak self] _ in
+            DispatchQueue.main.async { self?.refreshChrome() }
+        }
         if demo {
             model.installDemo()
             DispatchQueue.main.async { [weak self] in
@@ -165,6 +176,7 @@ final class StatusController: NSObject {
         wifi.stop()
         publicIP.stop()
         load.stop()
+        reminders.stop()
         model.shutdown()
         if let statusItem {
             NSStatusBar.system.removeStatusItem(statusItem)
@@ -199,7 +211,7 @@ final class StatusController: NSObject {
 
     private func position(relativeTo button: NSStatusBarButton, animated: Bool) {
         let width = DockMetrics.width
-        let height = DockMetrics.height(for: model.targets.count)
+        let height = DockMetrics.height(for: model.targets.count, page: chrome.page)
         let buttonRect: NSRect
         if let window = button.window {
             buttonRect = window.convertToScreen(button.convert(button.bounds, to: nil))
@@ -217,6 +229,7 @@ final class StatusController: NSObject {
             y = max(y, visible.minY + 8)
         }
         laidOutCount = model.targets.count
+        laidOutPage = chrome.page
         let frame = NSRect(x: x, y: y, width: width, height: height)
         panel?.setFrame(frame, display: true, animate: animated)
         panel?.contentView?.frame = NSRect(origin: .zero, size: frame.size)
@@ -242,8 +255,7 @@ final class StatusController: NSObject {
         let summary = model.aggregate().title
         statusItem?.button?.toolTip = "Dockman · \(summary)"
         let count = model.targets.count
-        if panel?.isVisible == true, count != laidOutCount, let button = statusItem?.button {
-            laidOutCount = count
+        if panel?.isVisible == true, (count != laidOutCount || chrome.page != laidOutPage), let button = statusItem?.button {
             position(relativeTo: button, animated: false)
         }
     }
@@ -252,7 +264,7 @@ final class StatusController: NSObject {
         removeMonitors()
         localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { [weak self] event in
             guard let self else { return event }
-            if event.type == .keyDown, event.keyCode == 53 {
+            if event.type == .keyDown, event.keyCode == 53, event.window === self.panel {
                 self.closePanel()
                 return nil
             }
@@ -379,7 +391,7 @@ private let appDelegate = AppDelegate()
 struct DockmanMain {
     static func main() {
         if CommandLine.arguments.contains("--self-test") {
-            if let error = PingLineParser.selfTest() ?? PublicIPMonitor.selfTest() ?? SystemLoadMonitor.selfTest() ?? PingLineParser.probeLocalhost() {
+            if let error = PingLineParser.selfTest() ?? PublicIPMonitor.selfTest() ?? SystemLoadMonitor.selfTest() ?? ReminderCenter.selfTest() ?? PingLineParser.probeLocalhost() {
                 fputs(error + "\n", stderr)
                 exit(1)
             }
