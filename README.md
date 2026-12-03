@@ -1,8 +1,8 @@
 # Dockman
 
-菜单栏里的一小块状态。后台每秒 ping 你填的地址，面板里同时显示当前 Wi-Fi、公网地址，以及 CPU、内存和磁盘剩余。只显示当前情况，不保存历史。
+菜单栏里的一小块面板，磨砂玻璃底。分成两页：**状态**和**便签**。状态页后台每秒 ping 你填的地址，同时显示当前 Wi-Fi、公网地址，以及 CPU、内存和磁盘剩余。探测只显示当前情况，不保存历史。便签页可以记下事项和时间，到点弹窗提醒。
 
-A small status panel in the menu bar. It pings your addresses once a second, and also shows the current Wi-Fi, public address, CPU, memory, and free disk space. It shows the current moment only and does not keep history.
+A small frosted-glass panel in the menu bar, split into two pages: **状态** and **便签**. The status page pings your addresses once a second, and also shows the current Wi-Fi, public address, CPU, memory, and free disk space. Probes show the current moment only and do not keep history. The notes page stores a task and a time, then pops up a reminder when it is due.
 
 ## 安装
 
@@ -17,6 +17,10 @@ A small status panel in the menu bar. It pings your addresses once a second, and
 开机自动启动：面板底部打开 **开机启动**。应用必须放在「应用程序」里，这个开关才会生效。如果系统要求确认，到「系统设置 → 通用 → 登录项」里允许 Dockman。
 
 ## 怎么看
+
+标题下面有分页。现在是 **状态** 和 **便签**。面板和到点提醒都是圆角磨砂玻璃。
+
+### 状态
 
 地址列表在下方。每一行左边是地址和当前这一条 ping 结果，右边是往左滚动的心跳线。延迟越高，尖峰越高。大约 14 秒才滚过一整屏。
 
@@ -45,6 +49,20 @@ macOS 有时要允许定位才给出 Wi-Fi 名称。信道和信号强度不需�
 ### 本机
 
 再下一行是 CPU 占用、内存已用 / 总量，以及启动磁盘剩余空间。每 2 秒更新。CPU 达到 85%、内存用到 90%，或者磁盘剩余不足 20 GB（或不到总容量的 10%）时，对应数字变红。
+
+开机启动开关在这一页底部。
+
+### 便签
+
+写下事项和时间，点添加。列表里显示到点时刻，以及还要多久。右侧的叉可以提前删掉。
+
+到点会弹出磨砂玻璃提醒。可以选择：
+
+- **推迟 5 分钟**（直接按回车也是这个）
+- **推迟 30 分钟**
+- **关闭**，这条便签就删掉
+
+应用要一直开着，到点才会弹。列表只写到分钟，实际按完整时间触发，秒数沿用你设定时的那一秒。所以显示 14:29 时，可能会在 14:29 这一分钟里稍晚一点才响。
 
 ## 从源码构建
 
@@ -83,6 +101,10 @@ To start at login, turn on **开机启动** at the bottom of the panel. The app 
 
 ## Reading the panel
 
+Under the title are the pages. Right now those are **状态** and **便签**. The panel and the due reminder are both rounded frosted glass.
+
+### 状态
+
 The address list sits below the status rows. Each row shows the host and the latest ping line on the left, and a trace scrolling left on the right. Higher latency draws a taller spike. One screen of trace takes about 14 seconds.
 
 | Color | Meaning |
@@ -110,6 +132,20 @@ The next row is the current public IP and where that address is located. The loo
 ### This Mac
 
 The row under that is CPU use, memory used out of total, and free space on the startup disk. It refreshes every 2 seconds. The number turns red when CPU reaches 85%, memory reaches 90%, or free disk space drops below 20 GB or below 10% of the disk.
+
+The login-at-startup switch is at the bottom of this page.
+
+### 便签
+
+Enter a task and a time, then add it. The list shows when it is due and how long remains. The mark on the right deletes it early.
+
+When the time arrives, a frosted-glass reminder appears. You can:
+
+- **推迟 5 分钟** (Return does this)
+- **推迟 30 分钟**
+- **关闭**, which deletes the note
+
+The app has to keep running for the reminder to appear. The list prints the time only to the minute, but the trigger uses the full clock time and keeps the seconds from when you set it. A row that reads 14:29 can therefore fire later in that same minute.
 
 ## Build from source
 
